@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from rest_framework import serializers
 from drf_spectacular.utils import extend_schema_field
 from .models import Categoria, Producto
@@ -52,6 +54,12 @@ class ProductoSerializer(serializers.ModelSerializer):
             "creado_en",
             "actualizado_en",
         )
+
+        extra_kwargs = {
+            "precio": {
+                "min_value": Decimal("1"),
+            },
+        }
 
     @extend_schema_field(serializers.URLField(allow_null=True))
     def get_imagen_url(self, producto):
@@ -112,3 +120,13 @@ class ProductoSerializer(serializers.ModelSerializer):
             )
 
         return value
+
+
+class ListaProductosRespuestaSerializer(serializers.Serializer):
+    cantidad = serializers.IntegerField()
+    resultados = ProductoSerializer(many=True)
+
+
+class ProductoRespuestaSerializer(serializers.Serializer):
+    mensaje = serializers.CharField()
+    producto = ProductoSerializer()

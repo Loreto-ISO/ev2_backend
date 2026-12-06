@@ -5,154 +5,100 @@ Catálogo | Librería Doña Zoyla
 {% endblock %}
 
 {% block content %}
+<div class="contenedor pagina">
+    <header class="hero-catalogo">
+        <h1>Catálogo de productos</h1>
+        <p>Encuentra libros, útiles escolares y mucho más en Librería Doña Zoyla.</p>
+    </header>
 
-<div class="contenedor">
-
-    <section class="hero-catalogo">
-
-        <h1>Librería Doña Zoyla</h1>
-
-        <p>
-            Porque en libros, útiles y educación
-            ¡Soy la mejor opción!
-        </p>
-
-    </section>
-
-    <section class="filtros">
-
-        <form method="GET">
-
+    <section class="filtros" aria-label="Buscar y filtrar productos">
+        <form method="get" action="{% url 'catalogo' %}">
+            <label class="sr-only" for="busqueda-productos">Buscar productos</label>
             <input
-                type="text"
+                type="search"
+                id="busqueda-productos"
                 name="q"
-                placeholder="Buscar productos..."
+                placeholder="Buscar por nombre o descripción"
                 value="{{ consulta }}"
             >
 
-            <select name="categoria">
-
-                <option value="">
-                    Todas las categorías
-                </option>
-
+            <label class="sr-only" for="filtro-categoria">Categoría</label>
+            <select id="filtro-categoria" name="categoria">
+                <option value="">Todas las categorías</option>
                 {% for categoria in categorias %}
-
-                <option
-                    value="{{ categoria.slug }}"
-                    {% if categoria.slug == categoria_seleccionada %}
-                        selected
-                    {% endif %}
-                >
-                    {{ categoria.nombre }}
-                </option>
-
+                    <option
+                        value="{{ categoria.slug }}"
+                        {% if categoria.slug == categoria_seleccionada %}selected{% endif %}
+                    >
+                        {{ categoria.nombre }}
+                    </option>
                 {% endfor %}
-
             </select>
 
-            <button type="submit">
-                Buscar
-            </button>
-
+            <button type="submit" class="boton">Buscar</button>
+            <a href="{% url 'catalogo' %}" class="boton boton--secundario">Limpiar filtros</a>
         </form>
-
+        <p class="productos-contador" aria-live="polite">
+            {{ productos|length }} producto{{ productos|length|pluralize }} encontrado{{ productos|length|pluralize }}.
+        </p>
     </section>
 
-    <section>
+    {% if productos %}
+        <section class="productos-grid" aria-label="Productos">
+            {% for producto in productos %}
+                <article class="producto-card">
+                    {% if producto.imagen %}
+                        <img
+                            src="{{ producto.imagen.url }}"
+                            alt="Imagen de {{ producto.nombre }}"
+                            class="producto-img"
+                            loading="lazy"
+                        >
+                    {% else %}
+                        <div
+                            class="imagen-no-disponible"
+                            role="img"
+                            aria-label="Imagen no disponible para {{ producto.nombre }}"
+                        >
+                            Imagen no disponible
+                        </div>
+                    {% endif %}
 
-        <h3>
-            Productos encontrados: {{ productos|length }}
-        </h3>
+                    <h2>{{ producto.nombre }}</h2>
+                    <p>{{ producto.descripcion|truncatechars:100 }}</p>
+                    <p class="texto-suave">
+                        Categoría: <strong>{{ producto.categoria.nombre }}</strong>
+                    </p>
+                    <p class="producto-card__precio">
+                        <strong>${{ producto.precio|floatformat:0 }}</strong>
+                    </p>
 
-    </section>
+                    {% if producto.stock == 0 %}
+                        <span class="stock-agotado">Sin stock</span>
+                    {% elif producto.stock <= 5 %}
+                        <span class="stock-limitado">Últimas unidades</span>
+                    {% else %}
+                        <span class="stock-disponible">Disponible</span>
+                    {% endif %}
 
-    <section class="productos-grid">
-
-        {% for producto in productos %}
-
-        <div class="producto-card">
-
-            {% if producto.imagen %}
-
-                <img
-                    src="{{ producto.imagen.url }}"
-                    alt="{{ producto.nombre }}"
-                    class="producto-img"
-                >
-
-            {% else %}
-
-                <img
-                    src="https://via.placeholder.com/300x300?text=Sin+Imagen"
-                    alt="Sin imagen"
-                    class="producto-img"
-                >
-
-            {% endif %}
-
-            <h2>{{ producto.nombre }}</h2>
-
+                    <a
+                        href="{% url 'detalle_producto' producto.id %}"
+                        class="btn-detalle"
+                    >
+                        Ver detalle
+                    </a>
+                </article>
+            {% endfor %}
+        </section>
+    {% else %}
+        <section class="estado-vacio" aria-labelledby="sin-resultados">
+            <h2 id="sin-resultados">No encontramos productos</h2>
             <p>
-                {{ producto.descripcion|truncatechars:80 }}
+                Prueba con otra búsqueda o categoría. También puedes limpiar
+                los filtros para ver todo el catálogo.
             </p>
-
-            <p>
-                Categoría:
-                <strong>{{ producto.categoria.nombre }}</strong>
-            </p>
-
-            <h3>
-                ${{ producto.precio }}
-            </h3>
-
-            {% if producto.stock == 0 %}
-
-                <p class="stock-agotado">
-                    Sin stock
-                </p>
-
-            {% elif producto.stock <= 5 %}
-
-                <p class="stock-limitado">
-                    Últimas unidades
-                </p>
-
-            {% else %}
-
-                <p class="stock-disponible">
-                    Disponible
-                </p>
-
-            {% endif %}
-
-            <a
-                href="{% url 'detalle_producto' producto.id %}"
-                class="btn-detalle"
-            >
-                Ver detalle
-            </a>
-
-        </div>
-
-        {% empty %}
-
-        <div class="producto-card">
-
-            <h2>
-                No existen productos registrados
-            </h2>
-
-            <p>
-                Agrega productos desde el panel de administración.
-            </p>
-
-        </div>
-
-        {% endfor %}
-
-    </section>
-
+            <a href="{% url 'catalogo' %}" class="boton">Ver todo el catálogo</a>
+        </section>
+    {% endif %}
 </div>
-
 {% endblock %}

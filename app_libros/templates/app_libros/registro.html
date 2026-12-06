@@ -6,25 +6,15 @@ Crear cuenta | Librería Doña Zoyla
 
 {% block content %}
 
-<section class="registro-seccion">
+<section class="registro-seccion" aria-labelledby="titulo-registro">
 
     <div class="registro-tarjeta">
 
-        <h1>Crear cuenta</h1>
+        <h1 id="titulo-registro">Crear cuenta</h1>
 
         <p class="registro-subtitulo">
             Regístrate como cliente de Librería Doña Zoyla
         </p>
-
-        {% if messages %}
-            <div class="mensajes-registro">
-                {% for message in messages %}
-                    <div class="mensaje mensaje--{{ message.tags }}">
-                        {{ message }}
-                    </div>
-                {% endfor %}
-            </div>
-        {% endif %}
 
         <form
             method="post"
@@ -48,10 +38,11 @@ Crear cuenta | Librería Doña Zoyla
                     pattern="[A-Za-z0-9_]+"
                     autocomplete="username"
                     placeholder="Entre 4 y 30 caracteres"
+                    aria-describedby="ayuda-usuario"
                     required
                 >
 
-                <small>
+                <small id="ayuda-usuario">
                     Usa solamente letras, números y guion bajo.
                 </small>
             </div>

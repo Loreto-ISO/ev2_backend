@@ -1,108 +1,102 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <title>Inventario - Librería</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
-</head>
-<body class="bg-light">
-    <div class="container mt-5">
-        <div class="card shadow">
-            <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
-                <h3 class="mb-0"><i class="bi bi-book-half text-primary"></i> Inventario de Libros</h3>
-                <div>
-                    <a href="{% url 'crear_libro' %}" class="btn btn-primary fw-bold"><i class="bi bi-plus-lg"></i> Agregar Libro</a>
-                    <button id="btnCerrarSesion" class="btn btn-danger fw-bold ms-2"><i class="bi bi-box-arrow-right"></i> Salir</button>
-                </div>
-            </div>
-            <div class="card-body">
-                <p id="mensaje" class="text-center fw-bold mt-3">Cargando inventario...</p>
-                <table class="table table-hover text-center align-middle" id="tabla-libros" style="display: none;">
-                    <thead class="table-light">
-                        <tr>
-                            <th>Título</th>
-                            <th>Autor</th>
-                            <th>Precio</th>
-                            <th>Stock</th>
-                            <th>Acciones</th>
-                        </tr>
-                    </thead>
-                    <tbody id="cuerpo-tabla">
-                        <!-- Las filas se inyectarán con JavaScript -->
-                    </tbody>
-                </table>
-            </div>
+{% extends "app_libros/base.html" %}
+
+{% block title %}
+Inicio | Librería Doña Zoyla
+{% endblock %}
+
+{% block content %}
+<div class="contenedor">
+    <section class="hero" aria-labelledby="titulo-portada">
+        <h1 id="titulo-portada">Librería Doña Zoyla</h1>
+        <p>
+            Porque en libros, útiles y educación ¡Soy la mejor opción!
+            Encuentra lo que necesitas para aprender, crear y crecer.
+        </p>
+        <a href="{% url 'catalogo' %}" class="boton">
+            Explorar catálogo
+        </a>
+    </section>
+
+    <section class="seccion" aria-labelledby="titulo-categorias">
+        <div class="seccion__encabezado">
+            <h2 id="titulo-categorias">Explora nuestras categorías</h2>
         </div>
-    </div>
+        {% if categorias %}
+            <div class="categorias-grid">
+                {% for categoria in categorias %}
+                    <a
+                        class="categoria-card"
+                        href="{% url 'catalogo' %}?categoria={{ categoria.slug|urlencode }}"
+                    >
+                        <span>{{ categoria.nombre }}</span>
+                        <span class="categoria-card__flecha" aria-hidden="true">→</span>
+                    </a>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="estado-vacio">
+                <h3>Pronto tendremos categorías disponibles</h3>
+                <p>Mientras tanto, visita el catálogo para conocer nuestros productos.</p>
+                <a href="{% url 'catalogo' %}" class="boton">Ver catálogo</a>
+            </div>
+        {% endif %}
+    </section>
 
-    <script>
-        const cuerpoTabla = document.getElementById('cuerpo-tabla');
-        const mensaje = document.getElementById('mensaje');
-        const tablaLibros = document.getElementById('tabla-libros');
-        const token = sessionStorage.getItem('token');
+    <section class="seccion" aria-labelledby="titulo-destacados">
+        <div class="seccion__encabezado">
+            <h2 id="titulo-destacados">Productos destacados</h2>
+            <a href="{% url 'catalogo' %}">Ver todo el catálogo</a>
+        </div>
 
-        // Si no hay token, lo devolvemos al login
-        if (!token) {
-            window.location.href = '/';
-        }
+        {% if productos_destacados %}
+            <div class="productos-grid">
+                {% for producto in productos_destacados %}
+                    <article class="producto-card">
+                        {% if producto.imagen %}
+                            <img
+                                src="{{ producto.imagen.url }}"
+                                alt="Imagen de {{ producto.nombre }}"
+                                class="producto-img"
+                                loading="lazy"
+                            >
+                        {% else %}
+                            <div
+                                class="imagen-no-disponible"
+                                role="img"
+                                aria-label="Imagen no disponible para {{ producto.nombre }}"
+                            >
+                                Imagen no disponible
+                            </div>
+                        {% endif %}
+                        <h3>{{ producto.nombre }}</h3>
+                        <p>{{ producto.descripcion|truncatechars:90 }}</p>
+                        <p class="texto-suave">{{ producto.categoria.nombre }}</p>
+                        <strong>${{ producto.precio|floatformat:0 }}</strong>
 
-        async function cargarLibros() {
-            try {
-                const respuesta = await fetch('/api/productos/', {
-                    method: 'GET',
-                    headers: {
-                        'Authorization': `Token ${token}`
-                    }
-                });
+                        {% if producto.stock == 0 %}
+                            <span class="stock-agotado">Sin stock</span>
+                        {% elif producto.stock <= 5 %}
+                            <span class="stock-limitado">Últimas unidades</span>
+                        {% else %}
+                            <span class="stock-disponible">Disponible</span>
+                        {% endif %}
 
-                if (respuesta.status === 401 || respuesta.status === 403) {
-                    sessionStorage.removeItem('token');
-                    window.location.href = '/';
-                    return;
-                }
-
-                const libros = await respuesta.json();
-                mensaje.style.display = 'none';
-                tablaLibros.style.display = 'table';
-
-                if (libros.length === 0) {
-                    cuerpoTabla.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">No hay libros en el inventario.</td></tr>';
-                    return;
-                }
-
-                libros.forEach(libro => {
-                    const fila = document.createElement('tr');
-                    
-                    let stockBadge = libro.stock > 0 
-                        ? `<span class="badge bg-success rounded-pill">Disp: ${libro.stock}</span>` 
-                        : `<span class="badge bg-danger rounded-pill">Agotado</span>`;
-
-                    fila.innerHTML = `
-                        <td class="text-start fw-bold">${libro.titulo}</td>
-                        <td>${libro.autor}</td>
-                        <td class="text-success fw-bold">$${libro.precio}</td>
-                        <td>${stockBadge}</td>
-                        <td>
-                            <a href="/editar/${libro.id}/" class="btn btn-warning btn-sm"><i class="bi bi-pencil"></i> Editar</a>
-                            <a href="/eliminar/${libro.id}/" class="btn btn-danger btn-sm"><i class="bi bi-trash"></i> Eliminar</a>
-                        </td>
-                    `;
-                    cuerpoTabla.appendChild(fila);
-                });
-
-            } catch (error) {
-                mensaje.textContent = 'Error de conexión con el servidor.';
-                mensaje.className = 'text-center fw-bold text-danger mt-3';
-            }
-        }
-
-        document.getElementById('btnCerrarSesion').addEventListener('click', () => {
-            sessionStorage.removeItem('token');
-            window.location.href = '/';
-        });
-
-        cargarLibros();
-    </script>
-</body>
-</html>
+                        <a
+                            href="{% url 'detalle_producto' producto.id %}"
+                            class="btn-detalle"
+                        >
+                            Ver detalle
+                        </a>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="estado-vacio">
+                <h3>Aún no hay productos destacados</h3>
+                <p>Visita el catálogo para descubrir las novedades de la librería.</p>
+                <a href="{% url 'catalogo' %}" class="boton">Ir al catálogo</a>
+            </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

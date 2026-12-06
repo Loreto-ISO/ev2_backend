@@ -1,51 +1,96 @@
 {% extends "app_libros/base.html" %}
 
 {% block title %}
-Panel Administrador
+Gestión de productos | Librería Doña Zoyla
 {% endblock %}
 
 {% block content %}
+<div class="contenedor pagina">
+    <header class="pagina__encabezado">
+        <h1>Panel de administración</h1>
+        <p class="texto-suave">Administra el catálogo de Librería Doña Zoyla.</p>
+        <a href="{% url 'crear_libro' %}" class="boton">Agregar producto</a>
+    </header>
 
-<div class="contenedor">
+    <section class="resumen-grid" aria-label="Resumen del inventario">
+        <article class="resumen-card">
+            <span class="resumen-card__etiqueta">Total de productos</span>
+            <strong class="resumen-card__valor">{{ total_productos }}</strong>
+        </article>
+        <article class="resumen-card">
+            <span class="resumen-card__etiqueta">Productos activos</span>
+            <strong class="resumen-card__valor">{{ productos_activos }}</strong>
+        </article>
+        <article class="resumen-card">
+            <span class="resumen-card__etiqueta">Productos sin stock</span>
+            <strong class="resumen-card__valor">{{ productos_sin_stock }}</strong>
+        </article>
+        <article class="resumen-card">
+            <span class="resumen-card__etiqueta">Categorías</span>
+            <strong class="resumen-card__valor">{{ total_categorias }}</strong>
+        </article>
+    </section>
 
-    <h1>Panel de Administración</h1>
+    <section aria-labelledby="titulo-inventario">
+        <div class="seccion__encabezado">
+            <h2 id="titulo-inventario">Inventario de productos</h2>
+        </div>
 
-    <p>
-        Administración de Librería Doña Zoyla.
-    </p>
-
-    <a href="{% url 'crear_libro' %}">
-        Agregar producto
-    </a>
-
-    <table>
-
-        <tr>
-            <th>Producto</th>
-            <th>Precio</th>
-            <th>Stock</th>
-        </tr>
-
-        {% for producto in productos %}
-
-        <tr>
-
-            <td>{{ producto.nombre }}</td>
-
-            <td>
-                ${{ producto.precio }}
-            </td>
-
-            <td>
-                {{ producto.stock }}
-            </td>
-
-        </tr>
-
-        {% endfor %}
-
-    </table>
-
+        {% if productos %}
+            <div class="tabla-desplazable">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Nombre</th>
+                            <th scope="col">Categoría</th>
+                            <th scope="col">Precio</th>
+                            <th scope="col">Stock</th>
+                            <th scope="col">Estado</th>
+                            <th scope="col">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for producto in productos %}
+                            <tr>
+                                <td>{{ producto.nombre }}</td>
+                                <td>{{ producto.categoria.nombre }}</td>
+                                <td>${{ producto.precio|floatformat:0 }}</td>
+                                <td>{{ producto.stock }}</td>
+                                <td>
+                                    {% if producto.activo %}
+                                        <span class="estado-activo">Activo</span>
+                                    {% else %}
+                                        <span class="estado-inactivo">Inactivo</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="tabla-acciones">
+                                        <a
+                                            href="{% url 'editar_libro' producto.id %}"
+                                            class="boton boton--pequeno"
+                                        >
+                                            Editar
+                                        </a>
+                                        <a
+                                            href="{% url 'eliminar_libro' producto.id %}"
+                                            class="boton boton--pequeno boton--peligro"
+                                        >
+                                            Eliminar
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="estado-vacio">
+                <h3>Aún no hay productos registrados</h3>
+                <p>Agrega el primer producto para comenzar a administrar el catálogo.</p>
+                <a href="{% url 'crear_libro' %}" class="boton">Agregar producto</a>
+            </div>
+        {% endif %}
+    </section>
 </div>
-
 {% endblock %}

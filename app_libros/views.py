@@ -7,6 +7,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
 from drf_spectacular.utils import (
     OpenApiResponse,
@@ -26,7 +27,11 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from .models import Categoria, Producto
 from .permissions import SoloAdministradorOModoLectura
-from .serializers import ProductoSerializer
+from .serializers import (
+    ListaProductosRespuestaSerializer,
+    ProductoRespuestaSerializer,
+    ProductoSerializer,
+)
 
 
 # ============================================================
@@ -476,6 +481,7 @@ def login_view(request):
     )
 
 
+@require_POST
 def cerrar_sesion(request):
     """
     Cierra la sesión web administrada por Django.
@@ -737,14 +743,7 @@ def editar_libro(request, id):
             producto.stock,
         )
 
-        valor_activo = request.POST.get("activo")
-
-        if valor_activo is not None:
-            producto.activo = valor_activo in (
-                "on",
-                "true",
-                "1",
-            )
+        producto.activo = "1" in request.POST.getlist("activo")
 
         nueva_imagen = request.FILES.get("imagen")
 
@@ -864,13 +863,14 @@ class LibrosAPIView(APIView):
     ]
 
     @extend_schema(
+        operation_id="listar_productos_activos",
         summary="Listar productos activos",
         description=(
             "Devuelve todos los productos activos. "
             "Requiere un Access Token JWT válido."
         ),
         responses={
-            200: ProductoSerializer(many=True),
+            200: ListaProductosRespuestaSerializer,
             401: OpenApiResponse(
                 description=(
                     "Access Token ausente, inválido o vencido."
@@ -911,7 +911,7 @@ class LibrosAPIView(APIView):
         ),
         request=ProductoSerializer,
         responses={
-            201: ProductoSerializer,
+            201: ProductoRespuestaSerializer,
             400: OpenApiResponse(
                 description="Datos inválidos.",
             ),
@@ -992,6 +992,7 @@ class LibroDetalleAPIView(APIView):
         )
 
     @extend_schema(
+        operation_id="consultar_producto_por_id",
         summary="Consultar producto por ID",
         responses={
             200: ProductoSerializer,
@@ -1027,7 +1028,7 @@ class LibroDetalleAPIView(APIView):
         ),
         request=ProductoSerializer,
         responses={
-            200: ProductoSerializer,
+            200: ProductoRespuestaSerializer,
             400: OpenApiResponse(
                 description="Datos inválidos.",
             ),
@@ -1092,7 +1093,7 @@ class LibroDetalleAPIView(APIView):
         ),
         request=ProductoSerializer,
         responses={
-            200: ProductoSerializer,
+            200: ProductoRespuestaSerializer,
             400: OpenApiResponse(
                 description="Datos inválidos.",
             ),
