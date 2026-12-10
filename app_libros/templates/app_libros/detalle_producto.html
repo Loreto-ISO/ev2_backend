@@ -1,49 +1,52 @@
 {% extends "app_libros/base.html" %}
 
 {% block title %}
-{{ producto.nombre }}
+{{ producto.nombre }} | Librería Doña Zoyla
 {% endblock %}
 
 {% block content %}
-
-<div class="contenedor">
-
-    <div class="producto-detalle">
-
+<div class="contenedor pagina">
+    <article class="producto-detalle">
         {% if producto.imagen %}
-        <img
-            src="{{ producto.imagen.url }}"
-            alt="{{ producto.nombre }}"
-            class="producto-img"
-        >
+            <img
+                src="{{ producto.imagen.url }}"
+                alt="Imagen de {{ producto.nombre }}"
+                class="producto-detalle__imagen"
+                loading="lazy"
+            >
+        {% else %}
+            <div
+                class="producto-detalle__imagen imagen-no-disponible"
+                role="img"
+                aria-label="Imagen no disponible para {{ producto.nombre }}"
+            >
+                Imagen no disponible
+            </div>
         {% endif %}
 
-        <h1>{{ producto.nombre }}</h1>
+        <div class="producto-detalle__contenido">
+            <p class="texto-suave">{{ producto.categoria.nombre }}</p>
+            <h1>{{ producto.nombre }}</h1>
+            <p>{{ producto.descripcion }}</p>
+            <p class="producto-detalle__precio">
+                ${{ producto.precio|floatformat:0 }}
+            </p>
+            <p>
+                <strong>Stock:</strong> {{ producto.stock }} unidad{{ producto.stock|pluralize:"es" }}
+            </p>
 
-        <p>
-            {{ producto.descripcion }}
-        </p>
+            {% if producto.stock == 0 %}
+                <p class="stock-agotado">Sin stock</p>
+            {% elif producto.stock <= 5 %}
+                <p class="stock-limitado">Últimas unidades</p>
+            {% else %}
+                <p class="stock-disponible">Disponible</p>
+            {% endif %}
 
-        <h3>
-            ${{ producto.precio }}
-        </h3>
-
-        <p>
-            Categoría:
-            {{ producto.categoria.nombre }}
-        </p>
-
-        <p>
-            Stock:
-            {{ producto.stock }}
-        </p>
-
-        <a href="{% url 'catalogo' %}">
-            Volver al catálogo
-        </a>
-
-    </div>
-
+            <a href="{% url 'catalogo' %}" class="boton boton--secundario">
+                Volver al catálogo
+            </a>
+        </div>
+    </article>
 </div>
-
 {% endblock %}

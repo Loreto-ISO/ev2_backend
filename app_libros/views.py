@@ -7,6 +7,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
 from drf_spectacular.utils import (
     OpenApiResponse,
@@ -26,7 +27,13 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from .models import Categoria, Producto
 from .permissions import SoloAdministradorOModoLectura
-from .serializers import ProductoSerializer
+from .forms import ProductoForm
+from .serializers import (
+    ListaProductosRespuestaSerializer,
+    ProductoRespuestaSerializer,
+    ProductoRequestSchemaSerializer,
+    ProductoSerializer,
+)
 
 
 # ============================================================
@@ -277,9 +284,15 @@ def registro(request):
 
         errores_password = []
 
+        # Validar longitud mínima y máxima
         if len(password) < 8:
             errores_password.append(
                 "La contraseña debe tener al menos 8 caracteres."
+            )
+
+        if len(password) > 128:
+            errores_password.append(
+                "La contraseña no puede superar los 128 caracteres."
             )
 
         if not any(
@@ -476,6 +489,7 @@ def login_view(request):
     )
 
 
+@require_POST
 def cerrar_sesion(request):
     """
     Cierra la sesión web administrada por Django.
@@ -551,136 +565,32 @@ def crear_libro(request):
     compatibilidad con las rutas y templates anteriores.
     """
 
-    categorias = (
-        Categoria.objects
-        .filter(activa=True)
-        .order_by("nombre")
-    )
-
     if request.method == "POST":
-        nombre = request.POST.get(
-            "nombre",
-            request.POST.get("titulo", ""),
-        ).strip()
-
-        descripcion = request.POST.get(
-            "descripcion",
-            "",
-        ).strip()
-
-        categoria_id = request.POST.get(
-            "categoria",
-            "",
+        form = ProductoForm(
+            request.POST,
+            request.FILES,
         )
 
-        precio = request.POST.get(
-            "precio",
-            "",
-        )
-
-        stock = request.POST.get(
-            "stock",
-            "",
-        )
-
-        imagen = request.FILES.get("imagen")
-
-        if not nombre:
-            messages.error(
-                request,
-                "El nombre del producto es obligatorio.",
-            )
-
-            return render(
-                request,
-                "app_libros/crear.html",
-                {
-                    "categorias": categorias,
-                },
-            )
-
-        if not descripcion:
-            messages.error(
-                request,
-                "La descripción es obligatoria.",
-            )
-
-            return render(
-                request,
-                "app_libros/crear.html",
-                {
-                    "categorias": categorias,
-                },
-            )
-
-        if not categoria_id:
-            messages.error(
-                request,
-                "Debes seleccionar una categoría.",
-            )
-
-            return render(
-                request,
-                "app_libros/crear.html",
-                {
-                    "categorias": categorias,
-                },
-            )
-
-        categoria = get_object_or_404(
-            Categoria,
-            id=categoria_id,
-            activa=True,
-        )
-
-        try:
-            producto = Producto(
-                nombre=nombre,
-                descripcion=descripcion,
-                categoria=categoria,
-                precio=precio,
-                stock=stock,
-                imagen=imagen,
-                activo=True,
-            )
-
-            producto.full_clean()
+        if form.is_valid():
+            producto = form.save(commit=False)
+            producto.activo = True
             producto.save()
 
-        except ValidationError as errores:
-            if hasattr(errores, "message_dict"):
-                for campo, mensajes_campo in (
-                    errores.message_dict.items()
-                ):
-                    for mensaje in mensajes_campo:
-                        messages.error(
-                            request,
-                            f"{campo}: {mensaje}",
-                        )
-            else:
-                for mensaje in errores.messages:
-                    messages.error(request, mensaje)
-
-            return render(
+            messages.success(
                 request,
-                "app_libros/crear.html",
-                {
-                    "categorias": categorias,
-                },
+                "Producto creado correctamente.",
             )
 
-        messages.success(
-            request,
-            "Producto creado correctamente.",
-        )
-
-        return redirect("admin_panel")
+            return redirect("admin_panel")
+    else:
+        form = ProductoForm()
 
     return render(
         request,
         "app_libros/crear.html",
         {
-            "categorias": categorias,
+            "categorias": form.fields["categoria"].queryset,
+            "form": form,
         },
     )
 
@@ -696,95 +606,33 @@ def editar_libro(request, id):
         id=id,
     )
 
-    categorias = (
-        Categoria.objects
-        .filter(activa=True)
-        .order_by("nombre")
-    )
-
     if request.method == "POST":
-        producto.nombre = request.POST.get(
-            "nombre",
-            request.POST.get(
-                "titulo",
-                producto.nombre,
-            ),
-        ).strip()
-
-        producto.descripcion = request.POST.get(
-            "descripcion",
-            producto.descripcion,
-        ).strip()
-
-        categoria_id = request.POST.get(
-            "categoria",
-            producto.categoria_id,
+        post_data = request.POST.copy()
+        post_data.setlist(
+            "activo",
+            [
+                "1"
+                if "1" in request.POST.getlist("activo")
+                else ""
+            ],
+        )
+        form = ProductoForm(
+            post_data,
+            request.FILES,
+            instance=producto,
         )
 
-        producto.categoria = get_object_or_404(
-            Categoria,
-            id=categoria_id,
-            activa=True,
-        )
+        if form.is_valid():
+            form.save()
 
-        producto.precio = request.POST.get(
-            "precio",
-            producto.precio,
-        )
-
-        producto.stock = request.POST.get(
-            "stock",
-            producto.stock,
-        )
-
-        valor_activo = request.POST.get("activo")
-
-        if valor_activo is not None:
-            producto.activo = valor_activo in (
-                "on",
-                "true",
-                "1",
-            )
-
-        nueva_imagen = request.FILES.get("imagen")
-
-        if nueva_imagen:
-            producto.imagen = nueva_imagen
-
-        try:
-            producto.full_clean()
-            producto.save()
-
-        except ValidationError as errores:
-            if hasattr(errores, "message_dict"):
-                for campo, mensajes_campo in (
-                    errores.message_dict.items()
-                ):
-                    for mensaje in mensajes_campo:
-                        messages.error(
-                            request,
-                            f"{campo}: {mensaje}",
-                        )
-            else:
-                for mensaje in errores.messages:
-                    messages.error(request, mensaje)
-
-            return render(
+            messages.success(
                 request,
-                "app_libros/editar.html",
-                {
-                    "producto": producto,
-                    "libro": producto,
-                    "categorias": categorias,
-                },
+                "Producto actualizado correctamente.",
             )
 
-        messages.success(
-            request,
-            "Producto actualizado correctamente.",
-        )
-
-        return redirect("admin_panel")
+            return redirect("admin_panel")
+    else:
+        form = ProductoForm(instance=producto)
 
     return render(
         request,
@@ -792,7 +640,8 @@ def editar_libro(request, id):
         {
             "producto": producto,
             "libro": producto,
-            "categorias": categorias,
+            "categorias": form.fields["categoria"].queryset,
+            "form": form,
         },
     )
 
@@ -864,13 +713,14 @@ class LibrosAPIView(APIView):
     ]
 
     @extend_schema(
+        operation_id="listar_productos_activos",
         summary="Listar productos activos",
         description=(
             "Devuelve todos los productos activos. "
             "Requiere un Access Token JWT válido."
         ),
         responses={
-            200: ProductoSerializer(many=True),
+            200: ListaProductosRespuestaSerializer,
             401: OpenApiResponse(
                 description=(
                     "Access Token ausente, inválido o vencido."
@@ -909,9 +759,9 @@ class LibrosAPIView(APIView):
             "Crea un producto nuevo. "
             "La operación está reservada para administradores."
         ),
-        request=ProductoSerializer,
+        request=ProductoRequestSchemaSerializer,
         responses={
-            201: ProductoSerializer,
+            201: ProductoRespuestaSerializer,
             400: OpenApiResponse(
                 description="Datos inválidos.",
             ),
@@ -992,6 +842,7 @@ class LibroDetalleAPIView(APIView):
         )
 
     @extend_schema(
+        operation_id="consultar_producto_por_id",
         summary="Consultar producto por ID",
         responses={
             200: ProductoSerializer,
@@ -1025,9 +876,9 @@ class LibroDetalleAPIView(APIView):
             "Reemplaza los datos editables de un producto. "
             "Solo administradores."
         ),
-        request=ProductoSerializer,
+        request=ProductoRequestSchemaSerializer,
         responses={
-            200: ProductoSerializer,
+            200: ProductoRespuestaSerializer,
             400: OpenApiResponse(
                 description="Datos inválidos.",
             ),
@@ -1090,9 +941,9 @@ class LibroDetalleAPIView(APIView):
             "Actualiza uno o más campos del producto. "
             "Solo administradores."
         ),
-        request=ProductoSerializer,
+        request=ProductoRequestSchemaSerializer,
         responses={
-            200: ProductoSerializer,
+            200: ProductoRespuestaSerializer,
             400: OpenApiResponse(
                 description="Datos inválidos.",
             ),

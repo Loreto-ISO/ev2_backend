@@ -1,0 +1,21 @@
+$kind: http-request
+url: http://127.0.0.1:8000/api/productos/
+method: POST
+body:
+  type: json
+  content: '{"nombre":"Producto de prueba","descripcion":"Descripcion valida para probar el limite de stock.","categoria":7,"precio":99.99,"stock":121,"activo":true}'
+auth:
+  type: bearer
+  credentials:
+    token: "{{access_token}}"
+scripts:
+  - type: afterResponse
+    code: |
+      pm.test("Stock fuera del limite devuelve 400", function () {
+          pm.response.to.have.status(400);
+          const respuesta = pm.response.json();
+          pm.expect(respuesta).to.have.property("detalles");
+          pm.expect(respuesta.detalles).to.have.property("stock");
+      });
+    language: text/javascript
+order: 14000

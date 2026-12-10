@@ -42,7 +42,7 @@
                 </div>
             </a>
 
-            <nav class="navegacion">
+            <nav class="navegacion" aria-label="Navegación principal">
                 <a href="{% url 'inicio' %}">
                     Inicio
                 </a>
@@ -58,9 +58,16 @@
                         </a>
                     {% endif %}
 
-                    <a href="{% url 'logout_usuario' %}">
-                        Cerrar sesión
-                    </a>
+                    <form
+                        method="post"
+                        action="{% url 'logout_usuario' %}"
+                        class="navegacion__formulario"
+                    >
+                        {% csrf_token %}
+                        <button type="submit" class="navegacion__boton">
+                            Cerrar sesión
+                        </button>
+                    </form>
                 {% else %}
                     <a href="{% url 'login' %}">
                         Iniciar sesión
@@ -80,14 +87,18 @@
     {% if messages %}
         <section class="contenedor mensajes">
             {% for message in messages %}
-                <div class="mensaje mensaje--{{ message.tags }}">
+                <div
+                    class="mensaje mensaje--{{ message.tags }}"
+                    role="alert"
+                    aria-live="polite"
+                >
                     {{ message }}
                 </div>
             {% endfor %}
         </section>
     {% endif %}
 
-    <main>
+    <main id="contenido-principal">
         {% block content %}
         {% endblock %}
     </main>
