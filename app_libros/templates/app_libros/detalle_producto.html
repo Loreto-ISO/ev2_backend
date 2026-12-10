@@ -32,7 +32,7 @@
                 ${{ producto.precio|floatformat:0 }}
             </p>
             <p>
-                <strong>Stock:</strong> {{ producto.stock }} unidad{{ producto.stock|pluralize }}
+                <strong>Stock:</strong> {{ producto.stock }} unidad{{ producto.stock|pluralize:"es" }}
             </p>
 
             {% if producto.stock == 0 %}

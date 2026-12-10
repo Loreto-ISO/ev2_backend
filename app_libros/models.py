@@ -1,17 +1,36 @@
-from django.core.validators import MinValueValidator
+from django.core.validators import (
+    MaxValueValidator,
+    MinValueValidator,
+)
 from django.db import models
 
+from .validators import (
+    PRECIO_MINIMO,
+    PRECIO_MAXIMO,
+    STOCK_MINIMO,
+    STOCK_MAXIMO,
+)
+
+
+# ============================================================
+# MODELO CATEGORIA
+# ============================================================
 
 class Categoria(models.Model):
+
     nombre = models.CharField(
-        max_length=60,
+        max_length=30,
         unique=True,
     )
+
     slug = models.SlugField(
         max_length=70,
         unique=True,
     )
-    activa = models.BooleanField(default=True)
+
+    activa = models.BooleanField(
+        default=True,
+    )
 
     class Meta:
         ordering = ["nombre"]
@@ -22,11 +41,18 @@ class Categoria(models.Model):
         return self.nombre
 
 
+# ============================================================
+# MODELO PRODUCTO
+# ============================================================
+
 class Producto(models.Model):
-    nombre = models.CharField(max_length=120)
+
+    nombre = models.CharField(
+        max_length=120,
+    )
 
     descripcion = models.TextField(
-        max_length=1000,
+        max_length=200,
     )
 
     categoria = models.ForeignKey(
@@ -36,13 +62,20 @@ class Producto(models.Model):
     )
 
     precio = models.DecimalField(
-        max_digits=10,
+        max_digits=8,
         decimal_places=2,
-        validators=[MinValueValidator(1)],
+        validators=[
+            MinValueValidator(PRECIO_MINIMO),
+            MaxValueValidator(PRECIO_MAXIMO),
+        ],
     )
 
     stock = models.PositiveIntegerField(
         default=0,
+        validators=[
+            MinValueValidator(STOCK_MINIMO),
+            MaxValueValidator(STOCK_MAXIMO),
+        ],
     )
 
     imagen = models.ImageField(

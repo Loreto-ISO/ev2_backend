@@ -5,11 +5,17 @@ Agregar producto | Librería Doña Zoyla
 {% endblock %}
 
 {% block content %}
+
 <div class="contenedor pagina">
+
     <section class="formulario-tarjeta">
+
         <header class="pagina__encabezado">
             <h1>Agregar producto</h1>
-            <p class="texto-suave">Completa los datos para incorporarlo al catálogo.</p>
+
+            <p class="texto-suave">
+                Completa los datos para incorporarlo al catálogo.
+            </p>
         </header>
 
         <form
@@ -20,54 +26,239 @@ Agregar producto | Librería Doña Zoyla
         >
             {% csrf_token %}
 
+            <!-- NOMBRE -->
             <div class="campo-formulario">
-                <label for="nombre">Nombre</label>
-                <input type="text" id="nombre" name="nombre" maxlength="120" required>
+
+                <label for="nombre">
+                    Nombre del producto
+                </label>
+
+                <input
+                    type="text"
+                    id="nombre"
+                    name="nombre"
+                    value="{{ form.nombre.value|default_if_none:'' }}"
+                    minlength="2"
+                    maxlength="120"
+                    placeholder="Ejemplo: Mochila escolar"
+                    autocomplete="off"
+                    required
+                >
+
+                <small class="texto-suave">
+                    Entre 2 y 120 caracteres.
+                </small>
+
+                {% if form.nombre.errors %}
+                    <small
+                        class="mensaje mensaje--error"
+                        role="alert"
+                    >
+                        {{ form.nombre.errors.0 }}
+                    </small>
+                {% endif %}
+
             </div>
 
+            <!-- DESCRIPCIÓN -->
             <div class="campo-formulario">
-                <label for="descripcion">Descripción</label>
-                <textarea id="descripcion" name="descripcion" maxlength="1000" required></textarea>
+
+                <label for="descripcion">
+                    Descripción
+                </label>
+
+                <textarea
+                    id="descripcion"
+                    name="descripcion"
+                    minlength="10"
+                    maxlength="200"
+                    rows="5"
+                    placeholder="Describe las características del producto"
+                    required
+                >{{ form.descripcion.value|default_if_none:'' }}</textarea>
+
+                <small class="texto-suave">
+                    Entre 10 y 200 caracteres.
+                </small>
+
+                {% if form.descripcion.errors %}
+                    <small
+                        class="mensaje mensaje--error"
+                        role="alert"
+                    >
+                        {{ form.descripcion.errors.0 }}
+                    </small>
+                {% endif %}
+
             </div>
 
+            <!-- CATEGORÍA -->
             <div class="campo-formulario">
-                <label for="categoria">Categoría</label>
-                <select id="categoria" name="categoria" required>
-                    <option value="">Selecciona una categoría</option>
+
+                <label for="categoria">
+                    Categoría
+                </label>
+
+                <select
+                    id="categoria"
+                    name="categoria"
+                    required
+                >
+                    <option value="">
+                        Selecciona una categoría
+                    </option>
+
                     {% for categoria in categorias %}
-                        <option value="{{ categoria.id }}">{{ categoria.nombre }}</option>
+
+                        <option
+                            value="{{ categoria.id }}"
+                            {% if form.categoria.value|stringformat:"s" == categoria.id|stringformat:"s" %}selected{% endif %}
+                        >
+                            {{ categoria.nombre }}
+                        </option>
+
                     {% endfor %}
                 </select>
+
+                <small class="texto-suave">
+                    Selecciona una categoría activa.
+                </small>
+
+                {% if form.categoria.errors %}
+                    <small
+                        class="mensaje mensaje--error"
+                        role="alert"
+                    >
+                        {{ form.categoria.errors.0 }}
+                    </small>
+                {% endif %}
+
             </div>
 
+            <!-- PRECIO -->
             <div class="campo-formulario">
-                <label for="precio">Precio</label>
+
+                <label for="precio">
+                    Precio (CLP)
+                </label>
+
                 <input
                     type="number"
                     id="precio"
                     name="precio"
+                    value="{{ form.precio.value|default_if_none:'' }}"
                     min="1"
+                    max="999990"
                     step="0.01"
+                    inputmode="decimal"
+                    placeholder="Ejemplo: 12990"
                     required
                 >
+
+                <small class="texto-suave">
+                    Precio permitido: desde $1 hasta $999.990.
+                    Escribe el valor sin separadores de miles.
+                </small>
+
+                {% if form.precio.errors %}
+                    <small
+                        class="mensaje mensaje--error"
+                        role="alert"
+                    >
+                        {{ form.precio.errors.0 }}
+                    </small>
+                {% endif %}
+
             </div>
 
+            <!-- STOCK -->
             <div class="campo-formulario">
-                <label for="stock">Stock</label>
-                <input type="number" id="stock" name="stock" min="0" step="1" required>
+
+                <label for="stock">
+                    Stock disponible
+                </label>
+
+                <input
+                    type="number"
+                    id="stock"
+                    name="stock"
+                    value="{{ form.stock.value|default_if_none:'' }}"
+                    min="0"
+                    max="999"
+                    step="1"
+                    inputmode="numeric"
+                    placeholder="Ejemplo: 25"
+                    required
+                >
+
+                <small class="texto-suave">
+                    Ingresa una cantidad entre 0 y 999 unidades.
+                </small>
+
+                {% if form.stock.errors %}
+                    <small
+                        class="mensaje mensaje--error"
+                        role="alert"
+                    >
+                        {{ form.stock.errors.0 }}
+                    </small>
+                {% endif %}
+
             </div>
 
+            <!-- IMAGEN -->
             <div class="campo-formulario">
-                <label for="imagen">Imagen</label>
-                <input type="file" id="imagen" name="imagen" accept="image/*">
-                <small>La imagen es opcional.</small>
+
+                <label for="imagen">
+                    Imagen del producto
+                </label>
+
+                <input
+                    type="file"
+                    id="imagen"
+                    name="imagen"
+                    accept="image/jpeg,image/png,image/webp"
+                >
+
+                <small class="texto-suave">
+                    Opcional. Formatos JPG, PNG o WEBP.
+                    Tamaño máximo: 5 MB.
+                </small>
+
+                {% if form.imagen.errors %}
+                    <small
+                        class="mensaje mensaje--error"
+                        role="alert"
+                    >
+                        {{ form.imagen.errors.0 }}
+                    </small>
+                {% endif %}
+
             </div>
 
+            <!-- ACCIONES -->
             <div class="acciones-formulario">
-                <button type="submit" class="boton">Guardar</button>
-                <a href="{% url 'admin_panel' %}" class="boton boton--secundario">Cancelar</a>
+
+                <button
+                    type="submit"
+                    class="boton"
+                >
+                    Guardar producto
+                </button>
+
+                <a
+                    href="{% url 'admin_panel' %}"
+                    class="boton boton--secundario"
+                >
+                    Cancelar
+                </a>
+
             </div>
+
         </form>
+
     </section>
+
 </div>
+
 {% endblock %}

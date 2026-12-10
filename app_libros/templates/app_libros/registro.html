@@ -6,14 +6,19 @@ Crear cuenta | Librería Doña Zoyla
 
 {% block content %}
 
-<section class="registro-seccion" aria-labelledby="titulo-registro">
+<section
+    class="registro-seccion"
+    aria-labelledby="titulo-registro"
+>
 
     <div class="registro-tarjeta">
 
-        <h1 id="titulo-registro">Crear cuenta</h1>
+        <h1 id="titulo-registro">
+            Crear cuenta
+        </h1>
 
         <p class="registro-subtitulo">
-            Regístrate como cliente de Librería Doña Zoyla
+            Regístrate como cliente de Librería Doña Zoyla.
         </p>
 
         <form
@@ -23,7 +28,9 @@ Crear cuenta | Librería Doña Zoyla
         >
             {% csrf_token %}
 
+            <!-- NOMBRE DE USUARIO -->
             <div class="campo-formulario">
+
                 <label for="username">
                     Nombre de usuario
                 </label>
@@ -37,17 +44,24 @@ Crear cuenta | Librería Doña Zoyla
                     maxlength="30"
                     pattern="[A-Za-z0-9_]+"
                     autocomplete="username"
-                    placeholder="Entre 4 y 30 caracteres"
+                    placeholder="Ejemplo: cliente123"
                     aria-describedby="ayuda-usuario"
                     required
                 >
 
-                <small id="ayuda-usuario">
-                    Usa solamente letras, números y guion bajo.
+                <small
+                    id="ayuda-usuario"
+                    class="texto-suave"
+                >
+                    Entre 4 y 30 caracteres.
+                    Solo letras, números y guion bajo.
                 </small>
+
             </div>
 
+            <!-- CONTRASEÑA -->
             <div class="campo-formulario">
+
                 <label for="password">
                     Contraseña
                 </label>
@@ -60,11 +74,19 @@ Crear cuenta | Librería Doña Zoyla
                     maxlength="128"
                     autocomplete="new-password"
                     placeholder="Crea una contraseña segura"
+                    aria-describedby="requisitos-password"
                     required
                 >
+
+                <small class="texto-suave">
+                    Debe tener entre 8 y 128 caracteres.
+                </small>
+
             </div>
 
+            <!-- CONFIRMAR CONTRASEÑA -->
             <div class="campo-formulario">
+
                 <label for="confirmar_password">
                     Confirmar contraseña
                 </label>
@@ -76,23 +98,41 @@ Crear cuenta | Librería Doña Zoyla
                     minlength="8"
                     maxlength="128"
                     autocomplete="new-password"
-                    placeholder="Repite la contraseña"
+                    placeholder="Repite tu contraseña"
+                    aria-describedby="ayuda-confirmacion"
                     required
                 >
+
+                <small
+                    id="ayuda-confirmacion"
+                    class="texto-suave"
+                >
+                    Debe coincidir exactamente con la contraseña anterior.
+                </small>
+
             </div>
 
-            <div class="requisitos-password">
-                <strong>La contraseña debe incluir:</strong>
+            <!-- REQUISITOS DE SEGURIDAD -->
+            <div
+                class="requisitos-password"
+                id="requisitos-password"
+            >
+
+                <strong>
+                    Requisitos de la contraseña
+                </strong>
 
                 <ul>
-                    <li>Mínimo 8 caracteres</li>
-                    <li>Una letra mayúscula</li>
-                    <li>Una letra minúscula</li>
-                    <li>Un número</li>
-                    <li>Un signo especial</li>
+                    <li>Entre 8 y 128 caracteres.</li>
+                    <li>Al menos una letra mayúscula.</li>
+                    <li>Al menos una letra minúscula.</li>
+                    <li>Al menos un número.</li>
+                    <li>Al menos un carácter especial.</li>
                 </ul>
+
             </div>
 
+            <!-- BOTÓN REGISTRO -->
             <button
                 type="submit"
                 class="boton boton--registro"
@@ -102,12 +142,15 @@ Crear cuenta | Librería Doña Zoyla
 
         </form>
 
+        <!-- ENLACE A LOGIN -->
         <p class="enlace-sesion">
+
             ¿Ya tienes una cuenta?
 
             <a href="{% url 'login' %}">
                 Inicia sesión aquí
             </a>
+
         </p>
 
     </div>

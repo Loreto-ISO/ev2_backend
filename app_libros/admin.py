@@ -1,5 +1,6 @@
 from django.contrib import admin
 
+from .forms import ProductoForm
 from .models import Categoria, Producto
 
 
@@ -26,6 +27,8 @@ class CategoriaAdmin(admin.ModelAdmin):
 
 @admin.register(Producto)
 class ProductoAdmin(admin.ModelAdmin):
+    form = ProductoForm
+
     list_display = (
         "nombre",
         "categoria",
